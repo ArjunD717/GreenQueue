@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test:
+    name: Python tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile Lambda sources
+        run: |
+          python -m py_compile \
+            src/planner_layer/*.py \
+            src/submit_job/app.py \
+            src/get_jobs/app.py \
+            src/get_forecast/app.py \
+            src/cancel_job/app.py \
+            src/runner/app.py
+
+      - name: Run planner tests
+        run: python test_planner.py -v
+
+      - name: Run cancel-job tests
+        run: python test_cancel_job.py -v
+
+  sam:
+    name: SAM template
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install SAM CLI
+        run: python -m pip install aws-sam-cli
+
+      - name: Validate SAM template
+        run: sam validate --lint

@@ -26,11 +26,14 @@ submit a job ──▶ scan 96 half-hour slots ──▶ pick the cleanest feasi
   computes CO₂ avoided at 100 W per job-hour.
 - **Real queue behaviour.** EventBridge ticks every minute; due jobs transition
   `QUEUED → RUNNING → COMPLETED` with conditional writes.
+- **Forecast-aware replanning.** A queued job can be re-run against the latest
+  forecast with one API call and one dashboard button.
 - **Production-shaped dashboard.** Single static `index.html`, Chart.js from a
-  CDN, live status badges, auto-refresh, animated counters, and markers for each
-  scheduled job.
+  CDN, live status badges, auto-refresh, animated counters, job detail drawer,
+  queue search, and markers for each scheduled job.
 - **CI on every push and pull request.** GitHub Actions compiles the Lambdas,
-  runs the planner and cancel-job tests, and validates the SAM template.
+  runs the planner, cancel-job, and reschedule tests, and validates the SAM
+  template.
 - **Interactive preview mode.** If the API is unreachable or the API URL has not
   been injected, the page generates a realistic forecast and demo queue locally
   so the UI can still be demonstrated.
@@ -58,6 +61,9 @@ flowchart LR
     G --> T
     A -->|"DELETE /jobs/{job_id}"| X["Lambda cancel_job"]
     X --> T
+    A -->|"POST /jobs/{job_id}/reschedule"| Y["Lambda reschedule_job"]
+    Y --> P
+    Y --> T
 
     E["EventBridge<br/>rate 1 minute"] --> R["Lambda runner"]
     R --> T
@@ -85,6 +91,9 @@ Request path:
 5. A queued job can be canceled with `DELETE /jobs/{job_id}` while its window is
    still in the future; the write is conditional so a started job cannot be
    canceled by mistake.
+6. A queued job can be replanned with `POST /jobs/{job_id}/reschedule`; the
+   shared planner re-reads the latest forecast and updates the window only if
+   a cleaner feasible one appears.
 
 ## Quick start
 
@@ -160,6 +169,7 @@ GreenQueue/
 ├── template.yaml               # full SAM stack
 ├── test_planner.py             # planner unit tests (run locally, no AWS)
 ├── test_cancel_job.py          # cancel-job unit tests (no AWS SDK needed)
+├── test_reschedule_job.py      # reschedule-job unit tests (no AWS SDK needed)
 ├── dashboard/
 │   └── index.html              # complete dashboard, no build step
 ├── src/
@@ -170,6 +180,7 @@ GreenQueue/
 │   ├── get_jobs/app.py         # GET /jobs
 │   ├── get_forecast/app.py     # GET /forecast
 │   ├── cancel_job/app.py      # DELETE /jobs/{job_id}
+│   ├── reschedule_job/app.py  # POST /jobs/{job_id}/reschedule
 │   └── runner/app.py           # EventBridge tick
 ├── README.md
 └── DEMO.md                     # pitch, 2-minute script, scaling math, next steps
@@ -219,6 +230,7 @@ Base URL is printed by `deploy.sh` and stored in the `ApiUrl` stack output.
 | `POST` | `/jobs`     | Validate, schedule, and store a job | `PutItem` |
 | `GET`  | `/jobs`     | List jobs, newest submission first | `Scan` |
 | `DELETE` | `/jobs/{job_id}` | Cancel a queued job | `UpdateItem`, `GetItem` |
+| `POST` | `/jobs/{job_id}/reschedule` | Replan a queued job against the latest forecast | `UpdateItem`, `GetItem` |
 | `GET`  | `/forecast` | Return 48h forecast and source | None |
 
 ### Submit
@@ -294,6 +306,17 @@ curl -sS -X DELETE "$API_URL/jobs/job-7f9a2c4d10"
 `200 OK` returns the job with `status: "CANCELED"`. A job that has already
 started, finished, or been canceled returns `409`; an unknown id returns `404`.
 
+### Reschedule
+
+```bash
+curl -sS -X POST "$API_URL/jobs/job-7f9a2c4d10/reschedule"
+```
+
+`200 OK` returns the job and an `improved` flag. `improved` is `true` when the
+planner found a cleaner feasible window than the one already stored. Running,
+finished, canceled, or already-started jobs return `409`; an unknown id returns
+`404`; no feasible window returns `422`.
+
 ## Data model
 
 Table: `GreenQueueJobs` (pay-per-request, partition key `job_id`).
@@ -315,6 +338,7 @@ Table: `GreenQueueJobs` (pay-per-request, partition key `job_id`).
 | `created_at`, `updated_at` | string | UTC ISO-8601 |
 | `started_at`, `completed_at` | string | Added by the runner |
 | `canceled_at` | string | UTC ISO-8601, set when a queued job is canceled |
+| `rescheduled_at` | string | UTC ISO-8601, set when a queued job is replanned |
 | `actual_co2` | number | Simulated actual, set on completion |
 
 The runner uses `ConditionExpression` on the current status so two overlapping
@@ -339,6 +363,11 @@ framework. Chart.js is the only runtime library.
 - Queued jobs can be canceled from the table with a two-step confirmation.
   Canceled jobs keep their row and history, but leave the impact counters and
   the forecast markers.
+- Queued jobs can also be replanned from the table with one click; the page
+  reports whether the latest forecast produced a cleaner window.
+- Job names open a detail drawer with the full timing, intensity, energy, and
+  carbon breakdown for that job.
+- The queue can be searched live by name, status, or job id.
 - The queue can be exported as a CSV report with one click; the file includes
   every job's window, status, carbon metrics, and timestamps.
 - The form validates inline, announces errors, prevents duplicate submits, and
@@ -405,10 +434,13 @@ python test_planner.py -v
 # Cancel-job unit tests: queued, running, canceled, missing, invalid id
 python test_cancel_job.py -v
 
+# Reschedule-job unit tests: improved, unchanged, running, missing, invalid id
+python test_reschedule_job.py -v
+
 # Every Lambda compiles
 python -m py_compile src/planner_layer/*.py src/submit_job/app.py \
   src/get_jobs/app.py src/get_forecast/app.py src/cancel_job/app.py \
-  src/runner/app.py
+  src/reschedule_job/app.py src/runner/app.py
 
 # SAM template validation and build
 sam validate --lint

@@ -60,10 +60,11 @@ Scroll to the queue.
 > Every job carries its window, live status, and projected saving. EventBridge
 > wakes a runner every minute; due jobs move from queued to running to completed
 > with conditional DynamoDB writes, so two ticks can never double-start a job.
+> Queued jobs can be canceled from the table, and the queue exports to CSV.
 
 ### 1:25–1:45 — Architecture
 
-> The stack is one SAM template. API Gateway HTTP API, four Python Lambdas, a
+> The stack is one SAM template. API Gateway HTTP API, five Python Lambdas, a
 > shared planner layer, DynamoDB, an EventBridge rule, and an S3-hosted
 > dashboard. Each function has only the DynamoDB permissions it needs. The
 > carbon API needs no key, and if it fails or `MOCK_MODE` is on, the planner uses

@@ -9,6 +9,8 @@ Built for a university cloud-computing hackathon. Everything deploys from one
 SAM template, has no paid data dependency, and fits comfortably in the AWS free
 tier at demo volume.
 
+[![CI](https://github.com/ArjunD717/GreenQueue/actions/workflows/ci.yml/badge.svg)](https://github.com/ArjunD717/GreenQueue/actions/workflows/ci.yml)
+
 ```text
 submit a job ──▶ scan 96 half-hour slots ──▶ pick the cleanest feasible window
                                                          │
@@ -27,6 +29,8 @@ submit a job ──▶ scan 96 half-hour slots ──▶ pick the cleanest feasi
 - **Production-shaped dashboard.** Single static `index.html`, Chart.js from a
   CDN, live status badges, auto-refresh, animated counters, and markers for each
   scheduled job.
+- **CI on every push and pull request.** GitHub Actions compiles the Lambdas,
+  runs the planner and cancel-job tests, and validates the SAM template.
 - **Interactive preview mode.** If the API is unreachable or the API URL has not
   been injected, the page generates a realistic forecast and demo queue locally
   so the UI can still be demonstrated.
@@ -52,6 +56,8 @@ flowchart LR
 
     S --> T[("DynamoDB<br/>GreenQueueJobs")]
     G --> T
+    A -->|"DELETE /jobs/{job_id}"| X["Lambda cancel_job"]
+    X --> T
 
     E["EventBridge<br/>rate 1 minute"] --> R["Lambda runner"]
     R --> T
@@ -76,6 +82,9 @@ Request path:
    simulating execution. Each transition is guarded by a DynamoDB condition.
 4. The dashboard polls `GET /jobs` every 20 seconds and refreshes the forecast
    every ten minutes.
+5. A queued job can be canceled with `DELETE /jobs/{job_id}` while its window is
+   still in the future; the write is conditional so a started job cannot be
+   canceled by mistake.
 
 ## Quick start
 
@@ -145,10 +154,12 @@ sam delete --stack-name greenqueue --region eu-west-2
 
 ```text
 GreenQueue/
+├── .github/workflows/ci.yml    # CI: compile, tests, SAM validation
 ├── deploy.sh                   # build → deploy → inject → sync → seed → print URLs
 ├── seed.py                     # 15 idempotent demo jobs (boto3, AWS CLI fallback)
 ├── template.yaml               # full SAM stack
 ├── test_planner.py             # planner unit tests (run locally, no AWS)
+├── test_cancel_job.py          # cancel-job unit tests (no AWS SDK needed)
 ├── dashboard/
 │   └── index.html              # complete dashboard, no build step
 ├── src/
@@ -158,6 +169,7 @@ GreenQueue/
 │   ├── submit_job/app.py       # POST /jobs
 │   ├── get_jobs/app.py         # GET /jobs
 │   ├── get_forecast/app.py     # GET /forecast
+│   ├── cancel_job/app.py      # DELETE /jobs/{job_id}
 │   └── runner/app.py           # EventBridge tick
 ├── README.md
 └── DEMO.md                     # pitch, 2-minute script, scaling math, next steps
@@ -206,6 +218,7 @@ Base URL is printed by `deploy.sh` and stored in the `ApiUrl` stack output.
 | ------ | ----------- | ------- | --------------- |
 | `POST` | `/jobs`     | Validate, schedule, and store a job | `PutItem` |
 | `GET`  | `/jobs`     | List jobs, newest submission first | `Scan` |
+| `DELETE` | `/jobs/{job_id}` | Cancel a queued job | `UpdateItem`, `GetItem` |
 | `GET`  | `/forecast` | Return 48h forecast and source | None |
 
 ### Submit
@@ -272,6 +285,15 @@ curl -sS "$API_URL/jobs" | jq '.count, .jobs[0]'
 curl -sS "$API_URL/forecast" | jq '.source, .points[0:3]'
 ```
 
+### Cancel
+
+```bash
+curl -sS -X DELETE "$API_URL/jobs/job-7f9a2c4d10"
+```
+
+`200 OK` returns the job with `status: "CANCELED"`. A job that has already
+started, finished, or been canceled returns `409`; an unknown id returns `404`.
+
 ## Data model
 
 Table: `GreenQueueJobs` (pay-per-request, partition key `job_id`).
@@ -283,7 +305,7 @@ Table: `GreenQueueJobs` (pay-per-request, partition key `job_id`).
 | `duration` | number | Hours, 0.5–24 in 0.5 steps |
 | `deadline` | string | UTC ISO-8601 |
 | `scheduled_start` / `scheduled_end` | string | Chosen window |
-| `status` | string | `QUEUED`, `RUNNING`, `COMPLETED` |
+| `status` | string | `QUEUED`, `RUNNING`, `COMPLETED`, `CANCELED` |
 | `avg_intensity` | number | Window mean, gCO₂/kWh |
 | `immediate_intensity` | number | Baseline mean, gCO₂/kWh |
 | `energy_kwh` | number | Duration × 0.1 kWh |
@@ -292,6 +314,7 @@ Table: `GreenQueueJobs` (pay-per-request, partition key `job_id`).
 | `forecast_source` | string | `live`, `mock`, or seed marker |
 | `created_at`, `updated_at` | string | UTC ISO-8601 |
 | `started_at`, `completed_at` | string | Added by the runner |
+| `canceled_at` | string | UTC ISO-8601, set when a queued job is canceled |
 | `actual_co2` | number | Simulated actual, set on completion |
 
 The runner uses `ConditionExpression` on the current status so two overlapping
@@ -313,6 +336,11 @@ framework. Chart.js is the only runtime library.
 - Headline counters: total CO₂ saved in kg, jobs scheduled, average reduction.
 - The job table is sorted active-first and auto-refreshes every 20 seconds. It
   becomes stacked cards on narrow screens.
+- Queued jobs can be canceled from the table with a two-step confirmation.
+  Canceled jobs keep their row and history, but leave the impact counters and
+  the forecast markers.
+- The queue can be exported as a CSV report with one click; the file includes
+  every job's window, status, carbon metrics, and timestamps.
 - The form validates inline, announces errors, prevents duplicate submits, and
   replaces itself with a success panel after scheduling.
 - If the API URL is still the placeholder, or the API fetch fails, the page
@@ -374,9 +402,13 @@ The `MOCK_MODE` environment variable inside Lambda is truthy only for
 # Planner unit tests: valid window, deadline, global minimum, fallback
 python test_planner.py -v
 
+# Cancel-job unit tests: queued, running, canceled, missing, invalid id
+python test_cancel_job.py -v
+
 # Every Lambda compiles
 python -m py_compile src/planner_layer/*.py src/submit_job/app.py \
-  src/get_jobs/app.py src/get_forecast/app.py src/runner/app.py
+  src/get_jobs/app.py src/get_forecast/app.py src/cancel_job/app.py \
+  src/runner/app.py
 
 # SAM template validation and build
 sam validate --lint

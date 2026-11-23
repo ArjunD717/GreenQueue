@@ -47,7 +47,7 @@ def json_response(status_code: int, body: dict) -> dict:
             "Content-Type": "application/json; charset=utf-8",
             "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
             "Access-Control-Allow-Headers": "Content-Type",
-            "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+            "Access-Control-Allow-Methods": "GET,POST,DELETE,OPTIONS",
             "Cache-Control": "no-store",
         },
         "body": json.dumps(body, separators=(",", ":"), default=_json_default),

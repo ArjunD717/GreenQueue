@@ -959,10 +959,11 @@
       letter-spacing: 0.02em;
     }
 
-    .jobs-table th:first-child, .jobs-table td:first-child { padding-left: 0; width: 38%; }
-    .jobs-table th:nth-child(2), .jobs-table td:nth-child(2) { width: 27%; }
-    .jobs-table th:nth-child(3), .jobs-table td:nth-child(3) { width: 17%; }
-    .jobs-table th:last-child, .jobs-table td:last-child { padding-right: 0; width: 18%; }
+    .jobs-table th:first-child, .jobs-table td:first-child { padding-left: 0; width: 33%; }
+    .jobs-table th:nth-child(2), .jobs-table td:nth-child(2) { width: 25%; }
+    .jobs-table th:nth-child(3), .jobs-table td:nth-child(3) { width: 16%; }
+    .jobs-table th:nth-child(4), .jobs-table td:nth-child(4) { width: 18%; }
+    .jobs-table th:last-child, .jobs-table td:last-child { padding-right: 0; width: 8%; }
 
     .jobs-table td {
       padding: 14px 8px;
@@ -1058,6 +1059,50 @@
       color: var(--low);
       border-color: rgba(95, 221, 170, 0.22);
       background: rgba(95, 221, 170, 0.035);
+    }
+
+    .status-badge[data-status="canceled"] {
+      color: var(--muted-2);
+      border-color: rgba(167, 184, 174, 0.22);
+      background: rgba(167, 184, 174, 0.03);
+    }
+
+    .cell-actions {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .table-cancel {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 7px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted-2);
+      font-size: 10px;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease;
+    }
+
+    .table-cancel:hover,
+    .table-cancel:focus-visible {
+      color: var(--text);
+      border-color: rgba(232, 93, 85, 0.45);
+      background: rgba(232, 93, 85, 0.05);
+    }
+
+    .table-cancel.is-confirming {
+      color: #e85d55;
+      border-color: rgba(232, 93, 85, 0.45);
+      background: rgba(232, 93, 85, 0.06);
+    }
+
+    .table-cancel:disabled {
+      opacity: 0.55;
+      cursor: progress;
     }
 
     .savings {
@@ -1220,10 +1265,11 @@
       .work-grid { grid-template-columns: 1fr; }
       .form-panel, .jobs-panel { padding: 25px; }
       .form-panel .panel-head { margin-bottom: 19px; }
-      .jobs-table th:first-child, .jobs-table td:first-child { width: 37%; }
-      .jobs-table th:nth-child(2), .jobs-table td:nth-child(2) { width: 25%; }
-      .jobs-table th:nth-child(3), .jobs-table td:nth-child(3) { width: 18%; }
-      .jobs-table th:last-child, .jobs-table td:last-child { width: 20%; }
+      .jobs-table th:first-child, .jobs-table td:first-child { width: 33%; }
+      .jobs-table th:nth-child(2), .jobs-table td:nth-child(2) { width: 24%; }
+      .jobs-table th:nth-child(3), .jobs-table td:nth-child(3) { width: 16%; }
+      .jobs-table th:nth-child(4), .jobs-table td:nth-child(4) { width: 17%; }
+      .jobs-table th:last-child, .jobs-table td:last-child { width: 10%; }
     }
 
     @media (max-width: 840px) {
@@ -1295,7 +1341,8 @@
       .jobs-table .cell-job::before { display: none; }
       .jobs-table .cell-window,
       .jobs-table .cell-status,
-      .jobs-table .cell-savings {
+      .jobs-table .cell-savings,
+      .jobs-table .cell-actions {
         display: flex;
         align-items: baseline;
         justify-content: space-between;
@@ -1554,6 +1601,11 @@
           </div>
           <div class="jobs-tools">
             <span>Auto-refresh 20s</span>
+            <button class="icon-btn" type="button" id="export-button" aria-label="Export jobs as CSV" title="Export jobs as CSV">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M8 2.5v7m0 0 2.75-2.75M8 9.5 5.25 6.75M3 12.5h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
             <button class="icon-btn" type="button" id="refresh-button" aria-label="Refresh jobs">
               <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <path d="M13 8a5 5 0 1 1-1.46-3.54M13 2.5V5H10.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -1563,13 +1615,14 @@
         </div>
 
         <table class="jobs-table" id="jobs-table">
-          <caption class="sr-only">Jobs scheduled through GreenQueue, with their programmed window, status, and projected carbon saving.</caption>
+          <caption class="sr-only">Jobs scheduled through GreenQueue, with their programmed window, status, projected carbon saving, and cancellation action.</caption>
           <thead>
             <tr>
               <th scope="col">Job</th>
               <th scope="col">Window</th>
               <th scope="col">Status</th>
               <th scope="col">CO₂ avoided</th>
+              <th scope="col">Action</th>
             </tr>
           </thead>
           <tbody id="jobs-body"></tbody>
@@ -1661,13 +1714,15 @@
       const STATUS_COLORS = {
         QUEUED: "#9ad9f8",
         RUNNING: "#ebcb67",
-        COMPLETED: "#5fdaa8"
+        COMPLETED: "#5fdaa8",
+        CANCELED: "#a7b8ae"
       };
 
       const STATUS_LABELS = {
         QUEUED: "Queued",
         RUNNING: "Running",
-        COMPLETED: "Completed"
+        COMPLETED: "Completed",
+        CANCELED: "Canceled"
       };
 
       const state = {
@@ -1683,7 +1738,10 @@
         newJobId: null,
         newJobTimer: null,
         pollTimer: null,
-        forecastTimer: null
+        forecastTimer: null,
+        cancelConfirmId: null,
+        cancelTimer: null,
+        cancelingJobId: null
       };
 
       const els = {
@@ -1728,6 +1786,7 @@
         jobsEmpty: document.getElementById("jobs-empty"),
         jobsCount: document.getElementById("jobs-count"),
         jobsMessage: document.getElementById("jobs-message"),
+        exportButton: document.getElementById("export-button"),
         refresh: document.getElementById("refresh-button")
       };
 
@@ -2105,11 +2164,14 @@
       }
 
       function computeStats() {
-        const totalSavedG = state.jobs.reduce((total, job) => {
+        const activeJobs = state.jobs.filter(
+          (job) => String(job.status || "").toUpperCase() !== "CANCELED"
+        );
+        const totalSavedG = activeJobs.reduce((total, job) => {
           const value = Number(job.co2_saved);
           return total + (Number.isFinite(value) ? value : 0);
         }, 0);
-        const eligible = state.jobs.filter((job) => Number(job.co2_now) > 0);
+        const eligible = activeJobs.filter((job) => Number(job.co2_now) > 0);
         const avgReduction = eligible.length
           ? eligible.reduce((total, job) => {
               const now = Number(job.co2_now);
@@ -2119,7 +2181,7 @@
             }, 0) / eligible.length
           : 0;
         return {
-          jobs: state.jobs.length,
+          jobs: activeJobs.length,
           co2Kg: totalSavedG / 1000,
           avgReduction
         };
@@ -2160,11 +2222,12 @@
 
         const completed = state.jobs.filter((job) => job.status === "COMPLETED").length;
         const inFlight = state.jobs.filter((job) => job.status === "QUEUED" || job.status === "RUNNING").length;
+        const canceled = state.jobs.filter((job) => job.status === "CANCELED").length;
         els.statCo2Sub.textContent = state.demoMode
           ? "Preview totals, not persisted"
-          : "Projected across all jobs";
+          : "Projected across active jobs";
         els.statJobsSub.textContent = state.jobs.length
-          ? `${completed} complete, ${inFlight} in flight`
+          ? `${completed} complete, ${inFlight} in flight${canceled ? `, ${canceled} canceled` : ""}`
           : "Waiting for the queue";
       }
 
@@ -2304,6 +2367,7 @@
         state.jobs.forEach((job) => {
           const start = parseDate(job.scheduled_start);
           if (!start) return;
+          if (String(job.status || "").toUpperCase() === "CANCELED") return;
           let index = -1;
           let distance = Infinity;
           points.forEach((point, pointIndex) => {
@@ -2635,10 +2699,10 @@
       }
 
       function sortedJobs() {
-        const rank = { RUNNING: 0, QUEUED: 1, COMPLETED: 2 };
+        const rank = { RUNNING: 0, QUEUED: 1, COMPLETED: 2, CANCELED: 3 };
         return state.jobs.slice().sort((a, b) => {
-          const statusA = rank[a.status] ?? 3;
-          const statusB = rank[b.status] ?? 3;
+          const statusA = rank[a.status] ?? 4;
+          const statusB = rank[b.status] ?? 4;
           if (statusA !== statusB) return statusA - statusB;
           const timeA = parseDate(a.scheduled_start);
           const timeB = parseDate(b.scheduled_start);
@@ -2650,6 +2714,75 @@
             : timeA.getTime() - timeB.getTime();
         });
       }
+
+      function requestCancel(jobId) {
+        if (state.cancelingJobId) return;
+        const button = document.getElementById(`cancel-${jobId}`);
+        if (!button) return;
+
+        if (state.cancelConfirmId === jobId) {
+          cancelJob(jobId);
+          return;
+        }
+
+        state.cancelConfirmId = jobId;
+        button.textContent = "Confirm cancel";
+        button.classList.add("is-confirming");
+        button.setAttribute("aria-label", "Confirm cancel");
+
+        clearTimeout(state.cancelTimer);
+        state.cancelTimer = setTimeout(() => {
+          if (state.cancelConfirmId !== jobId) return;
+          state.cancelConfirmId = null;
+          const current = document.getElementById(`cancel-${jobId}`);
+          if (current) {
+            current.textContent = "Cancel";
+            current.classList.remove("is-confirming");
+            current.setAttribute("aria-label", "Cancel job");
+          }
+        }, 4000);
+      }
+
+      async function cancelJob(jobId) {
+        if (state.cancelingJobId) return;
+        state.cancelingJobId = jobId;
+        const button = document.getElementById(`cancel-${jobId}`);
+        if (button) {
+          button.disabled = true;
+          button.textContent = "Canceling…";
+        }
+
+        try {
+          const data = await fetchJSON(
+            `/jobs/${encodeURIComponent(jobId)}`,
+            { method: "DELETE" },
+            12000
+          );
+          const job = data && data.job;
+          if (!job) throw new Error("The scheduler returned an empty job.");
+
+          const index = state.jobs.findIndex((existing) => existing.job_id === jobId);
+          if (index >= 0) state.jobs[index] = { ...state.jobs[index], ...job };
+
+          state.cancelConfirmId = null;
+          state.cancelingJobId = null;
+          clearTimeout(state.cancelTimer);
+          renderStats(true);
+          renderJobs();
+          updateChart(true);
+        } catch (error) {
+          if (button) {
+            button.disabled = false;
+            button.textContent = "Cancel";
+            button.classList.remove("is-confirming");
+          }
+          els.jobsMessage.textContent =
+            error.message || "The job could not be canceled. Try again.";
+        } finally {
+          state.cancelingJobId = null;
+        }
+      }
+
 
       function renderJobs() {
         const jobs = sortedJobs();
@@ -2696,7 +2829,33 @@
           if (status === "QUEUED") savings.title = "Projected saving once this job runs";
           savingsCell.append(savings);
 
-          tr.append(jobCell, windowCell, statusCell, savingsCell);
+          const actionsCell = document.createElement("td");
+          actionsCell.className = "cell-actions";
+          actionsCell.dataset.label = "Action";
+          if (status === "QUEUED" && !state.demoMode) {
+            const cancelButton = makeElement("button", "table-cancel");
+            cancelButton.id = `cancel-${job.job_id}`;
+            cancelButton.type = "button";
+            const confirming = state.cancelConfirmId === job.job_id;
+            const canceling = state.cancelingJobId === job.job_id;
+            cancelButton.textContent = canceling
+              ? "Canceling…"
+              : confirming
+                ? "Confirm cancel"
+                : "Cancel";
+            if (confirming) cancelButton.classList.add("is-confirming");
+            cancelButton.disabled = canceling;
+            cancelButton.setAttribute(
+              "aria-label",
+              confirming ? "Confirm cancel" : "Cancel job"
+            );
+            cancelButton.addEventListener("click", () => requestCancel(job.job_id));
+            actionsCell.append(cancelButton);
+          } else {
+            actionsCell.append(document.createTextNode("—"));
+          }
+
+          tr.append(jobCell, windowCell, statusCell, savingsCell, actionsCell);
           fragment.append(tr);
         });
 
@@ -2704,6 +2863,10 @@
         els.jobsCount.textContent = `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"}`;
         els.jobsTable.hidden = jobs.length === 0;
         els.jobsEmpty.hidden = jobs.length > 0;
+        els.exportButton.disabled = jobs.length === 0;
+        els.exportButton.title = jobs.length
+          ? "Export jobs as CSV"
+          : "No jobs to export yet";
         els.jobsMessage.textContent = state.demoMode
           ? "Preview data only. Jobs submitted here stay in this browser tab."
           : jobs.length
@@ -3004,6 +3167,74 @@
         }, FORECAST_MS);
       }
 
+      function escapeCsv(value) {
+        const text = value === null || value === undefined ? "" : String(value);
+        if (/[",\r\n]/.test(text)) {
+          return `"${text.replace(/"/g, '""')}"`;
+        }
+        return text;
+      }
+
+      function exportJobs() {
+        const jobs = sortedJobs();
+        if (!jobs.length) return;
+
+        const headers = [
+          "Job ID",
+          "Name",
+          "Duration (h)",
+          "Deadline (UTC)",
+          "Scheduled start (UTC)",
+          "Scheduled end (UTC)",
+          "Status",
+          "Avg intensity (gCO2/kWh)",
+          "Immediate intensity (gCO2/kWh)",
+          "Energy (kWh)",
+          "CO2 if run now (g)",
+          "CO2 scheduled (g)",
+          "CO2 avoided (g)",
+          "Reduction (%)",
+          "Forecast source",
+          "Created at (UTC)",
+          "Updated at (UTC)"
+        ];
+
+        const rows = jobs.map((job) => [
+          job.job_id,
+          job.name,
+          job.duration,
+          job.deadline,
+          job.scheduled_start,
+          job.scheduled_end,
+          job.status,
+          job.avg_intensity,
+          job.immediate_intensity,
+          job.energy_kwh,
+          job.co2_now,
+          job.co2_scheduled,
+          job.co2_saved,
+          job.reduction_pct,
+          job.forecast_source,
+          job.created_at,
+          job.updated_at
+        ].map(escapeCsv).join(","));
+
+        const csv = [headers.map(escapeCsv).join(","), ...rows].join("\r\n");
+        const blob = new Blob(["\uFEFF" + csv], {
+          type: "text/csv;charset=utf-8"
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+
+        link.href = url;
+        link.download = `greenqueue-jobs-${stamp}.csv`;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      }
+
       function bindEvents() {
         els.form.addEventListener("submit", handleSubmit);
         els.form.addEventListener("input", (event) => {
@@ -3013,6 +3244,7 @@
         els.duration.addEventListener("input", updateDeadlineHint);
         els.scheduleAnother.addEventListener("click", resetForm);
         els.refresh.addEventListener("click", refreshAll);
+        els.exportButton.addEventListener("click", exportJobs);
         document.addEventListener("visibilitychange", () => {
           if (!document.hidden && !state.demoMode) refreshJobs();
         });

@@ -731,6 +731,37 @@
 
     .jobs-head h2 { font-size: clamp(1.8rem, 2.7vw, 2.25rem); }
 
+
+    .jobs-search {
+      position: relative;
+      display: flex;
+      align-items: center;
+      margin-left: auto;
+    }
+
+    .jobs-search input {
+      width: 190px;
+      min-height: 32px;
+      padding: 7px 12px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: rgba(4, 13, 10, 0.55);
+      color: var(--text);
+      font-size: 11px;
+      line-height: 1.2;
+      transition: border-color 160ms ease, box-shadow 160ms ease,
+        background-color 160ms ease;
+    }
+
+    .jobs-search input::placeholder { color: #61746a; }
+
+    .jobs-search input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(154, 217, 248, 0.11);
+      background: rgba(4, 13, 10, 0.8);
+    }
+
     .jobs-tools {
       display: flex;
       align-items: center;
@@ -959,11 +990,11 @@
       letter-spacing: 0.02em;
     }
 
-    .jobs-table th:first-child, .jobs-table td:first-child { padding-left: 0; width: 33%; }
-    .jobs-table th:nth-child(2), .jobs-table td:nth-child(2) { width: 25%; }
-    .jobs-table th:nth-child(3), .jobs-table td:nth-child(3) { width: 16%; }
-    .jobs-table th:nth-child(4), .jobs-table td:nth-child(4) { width: 18%; }
-    .jobs-table th:last-child, .jobs-table td:last-child { padding-right: 0; width: 8%; }
+    .jobs-table th:first-child, .jobs-table td:first-child { padding-left: 0; width: 32%; }
+    .jobs-table th:nth-child(2), .jobs-table td:nth-child(2) { width: 24%; }
+    .jobs-table th:nth-child(3), .jobs-table td:nth-child(3) { width: 15%; }
+    .jobs-table th:nth-child(4), .jobs-table td:nth-child(4) { width: 17%; }
+    .jobs-table th:last-child, .jobs-table td:last-child { padding-right: 0; width: 12%; }
 
     .jobs-table td {
       padding: 14px 8px;
@@ -988,6 +1019,24 @@
       line-height: 1.35;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+
+    button.job-name {
+      appearance: none;
+      background: none;
+      border: 0;
+      padding: 0;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    button.job-name:hover,
+    button.job-name:focus-visible {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(154, 217, 248, 0.45);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
     }
 
     .job-meta {
@@ -1105,6 +1154,39 @@
       cursor: progress;
     }
 
+    .table-replan {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 7px;
+      border: 1px solid rgba(154, 217, 248, 0.28);
+      border-radius: 999px;
+      background: rgba(154, 217, 248, 0.04);
+      color: var(--accent);
+      font-size: 10px;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease;
+    }
+
+    .table-replan:hover,
+    .table-replan:focus-visible {
+      color: var(--text);
+      border-color: rgba(154, 217, 248, 0.5);
+      background: rgba(154, 217, 248, 0.08);
+    }
+
+    .table-replan:disabled {
+      opacity: 0.55;
+      cursor: progress;
+    }
+
+    .cell-actions-buttons {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
     .savings {
       text-align: right;
       font-variant-numeric: tabular-nums;
@@ -1147,6 +1229,126 @@
       color: var(--muted-2);
       font-size: 10px;
     }
+
+    .job-detail {
+      width: min(420px, 92vw);
+      height: 100vh;
+      max-height: 100vh;
+      margin: 0 0 0 auto;
+      padding: 0;
+      border: 0;
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: -24px 0 70px rgba(0, 0, 0, 0.45);
+    }
+
+    .job-detail::backdrop {
+      background: rgba(4, 9, 7, 0.68);
+      backdrop-filter: blur(2px);
+    }
+
+    .job-detail[open] {
+      animation: drawerIn 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    @keyframes drawerIn {
+      from { transform: translateX(26px); opacity: 0; }
+      to { transform: none; opacity: 1; }
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px 24px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .drawer-kicker {
+      margin: 0 0 6px;
+      color: var(--muted-2);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .drawer-title {
+      margin: 0;
+      color: var(--text);
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    .drawer-close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color 180ms ease, color 180ms ease;
+    }
+
+    .drawer-close svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    .drawer-close:hover,
+    .drawer-close:focus-visible {
+      color: var(--text);
+      border-color: rgba(154, 217, 248, 0.4);
+    }
+
+    .drawer-body {
+      max-height: calc(100vh - 96px);
+      padding: 22px 24px 28px;
+      overflow-y: auto;
+    }
+
+    .drawer-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 0;
+    }
+
+    .drawer-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+
+    .drawer-item dt {
+      color: var(--muted-2);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .drawer-item dd {
+      margin: 0;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.35;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .drawer-item dd.muted {
+      color: var(--muted);
+      font-weight: 400;
+    }
+
 
     .how {
       margin-top: clamp(54px, 7vw, 82px);
@@ -1265,11 +1467,11 @@
       .work-grid { grid-template-columns: 1fr; }
       .form-panel, .jobs-panel { padding: 25px; }
       .form-panel .panel-head { margin-bottom: 19px; }
-      .jobs-table th:first-child, .jobs-table td:first-child { width: 33%; }
+      .jobs-table th:first-child, .jobs-table td:first-child { width: 32%; }
       .jobs-table th:nth-child(2), .jobs-table td:nth-child(2) { width: 24%; }
-      .jobs-table th:nth-child(3), .jobs-table td:nth-child(3) { width: 16%; }
-      .jobs-table th:nth-child(4), .jobs-table td:nth-child(4) { width: 17%; }
-      .jobs-table th:last-child, .jobs-table td:last-child { width: 10%; }
+      .jobs-table th:nth-child(3), .jobs-table td:nth-child(3) { width: 15%; }
+      .jobs-table th:nth-child(4), .jobs-table td:nth-child(4) { width: 16%; }
+      .jobs-table th:last-child, .jobs-table td:last-child { width: 13%; }
     }
 
     @media (max-width: 840px) {
@@ -1316,6 +1518,13 @@
       .panel-head { margin-bottom: 18px; padding-bottom: 16px; }
       .jobs-head { gap: 12px; flex-wrap: wrap; }
       .jobs-tools { font-size: 8px; }
+      .jobs-search { width: 100%; margin-left: 0; }
+      .jobs-search input { width: 100%; }
+      .job-detail { width: 100vw; }
+      .drawer-head { padding: 18px 18px 14px; }
+      .drawer-title { font-size: 19px; }
+      .drawer-body { padding: 18px 18px 24px; max-height: calc(100vh - 76px); }
+      .drawer-grid { grid-template-columns: 1fr; gap: 12px; }
       .jobs-table thead { display: none; }
       .jobs-table, .jobs-table tbody, .jobs-table tr, .jobs-table td {
         display: block;
@@ -1599,6 +1808,10 @@
             <h2 id="jobs-title">Scheduled jobs</h2>
             <p id="jobs-count" aria-live="polite">Loading jobs</p>
           </div>
+          <div class="jobs-search">
+            <label class="sr-only" for="jobs-search">Search jobs</label>
+            <input id="jobs-search" type="search" placeholder="Search jobs" autocomplete="off">
+          </div>
           <div class="jobs-tools">
             <span>Auto-refresh 20s</span>
             <button class="icon-btn" type="button" id="export-button" aria-label="Export jobs as CSV" title="Export jobs as CSV">
@@ -1639,6 +1852,83 @@
         <p class="jobs-message" id="jobs-message"></p>
       </section>
     </div>
+
+    <dialog class="job-detail" id="job-detail" aria-labelledby="drawer-title">
+      <article>
+        <header class="drawer-head">
+          <div>
+            <p class="drawer-kicker">Job detail</p>
+            <h3 class="drawer-title" id="drawer-title">—</h3>
+          </div>
+          <button class="drawer-close" id="drawer-close" type="button" aria-label="Close job details">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </header>
+        <div class="drawer-body">
+          <dl class="drawer-grid">
+            <div class="drawer-item">
+              <dt>Status</dt>
+              <dd data-field="status">—</dd>
+            </div>
+            <div class="drawer-item">
+              <dt>Window</dt>
+              <dd data-field="window">—</dd>
+            </div>
+            <div class="drawer-item">
+              <dt>Deadline</dt>
+              <dd data-field="deadline">—</dd>
+            </div>
+            <div class="drawer-item">
+              <dt>Duration</dt>
+              <dd data-field="duration">—</dd>
+            </div>
+            <div class="drawer-item">
+              <dt>Avg intensity</dt>
+              <dd data-field="avg_intensity">—</dd>
+            </div>
+            <div class="drawer-item">
+              <dt>Baseline intensity</dt>
+              <dd data-field="immediate_intensity">—</dd>
+            </div>
+            <div class="drawer-item">
+              <dt>Energy</dt>
+              <dd data-field="energy_kwh">—</dd>
+            </div>
+            <div class="drawer-item">
+              <dt>CO₂ if run now</dt>
+              <dd data-field="co2_now">—</dd>
+            </div>
+            <div class="drawer-item">
+              <dt>CO₂ scheduled</dt>
+              <dd data-field="co2_scheduled">—</dd>
+            </div>
+            <div class="drawer-item">
+              <dt>CO₂ avoided</dt>
+              <dd data-field="co2_saved">—</dd>
+            </div>
+            <div class="drawer-item">
+              <dt>Reduction</dt>
+              <dd data-field="reduction_pct">—</dd>
+            </div>
+            <div class="drawer-item">
+              <dt>Forecast source</dt>
+              <dd data-field="forecast_source">—</dd>
+            </div>
+            <div class="drawer-item">
+              <dt>Created</dt>
+              <dd data-field="created_at">—</dd>
+            </div>
+            <div class="drawer-item">
+              <dt>Updated</dt>
+              <dd data-field="updated_at">—</dd>
+            </div>
+          </dl>
+        </div>
+      </article>
+    </dialog>
+
 
     <section class="shell how" aria-labelledby="how-title">
       <div class="how-head">
@@ -1741,7 +2031,9 @@
         forecastTimer: null,
         cancelConfirmId: null,
         cancelTimer: null,
-        cancelingJobId: null
+        cancelingJobId: null,
+        reschedulingJobId: null,
+        searchQuery: ""
       };
 
       const els = {
@@ -1786,8 +2078,12 @@
         jobsEmpty: document.getElementById("jobs-empty"),
         jobsCount: document.getElementById("jobs-count"),
         jobsMessage: document.getElementById("jobs-message"),
+        jobsSearch: document.getElementById("jobs-search"),
         exportButton: document.getElementById("export-button"),
-        refresh: document.getElementById("refresh-button")
+        refresh: document.getElementById("refresh-button"),
+        jobDetail: document.getElementById("job-detail"),
+        drawerTitle: document.getElementById("drawer-title"),
+        drawerClose: document.getElementById("drawer-close")
       };
 
       const timeFormat = new Intl.DateTimeFormat("en-GB", {
@@ -2783,9 +3079,97 @@
         }
       }
 
+      async function rescheduleJob(jobId) {
+        if (state.reschedulingJobId) return;
+        state.reschedulingJobId = jobId;
+        const button = document.getElementById(`replan-${jobId}`);
+        if (button) {
+          button.disabled = true;
+          button.textContent = "Replanning…";
+        }
+
+        try {
+          const data = await fetchJSON(
+            `/jobs/${encodeURIComponent(jobId)}/reschedule`,
+            { method: "POST" },
+            15000
+          );
+          const job = data && data.job;
+          if (!job) throw new Error("The scheduler returned an empty job.");
+
+          const index = state.jobs.findIndex((existing) => existing.job_id === jobId);
+          if (index >= 0) state.jobs[index] = { ...state.jobs[index], ...job };
+
+          state.reschedulingJobId = null;
+          renderStats(true);
+          renderJobs();
+          updateChart(true);
+          els.jobsMessage.textContent = data.improved
+            ? "Replanned into a cleaner window."
+            : "Already in the cleanest available window.";
+        } catch (error) {
+          if (button) {
+            button.disabled = false;
+            button.textContent = "Replan";
+          }
+          els.jobsMessage.textContent =
+            error.message || "The job could not be replanned. Try again.";
+        } finally {
+          state.reschedulingJobId = null;
+        }
+      }
+
+      function setDrawerField(field, value) {
+        const node = els.jobDetail.querySelector(`[data-field="${field}"]`);
+        if (node) node.textContent = value;
+      }
+
+      function openJobDetail(job) {
+        if (!els.jobDetail || !job) return;
+        const status = String(job.status || "QUEUED").toUpperCase();
+        els.drawerTitle.textContent = job.name || "Untitled job";
+        setDrawerField("status", STATUS_LABELS[status] || status);
+        setDrawerField(
+          "window",
+          `${formatWindow(job.scheduled_start, job.scheduled_end)}`
+        );
+        setDrawerField("deadline", formatFull(job.deadline));
+        setDrawerField("duration", `${Number(job.duration).toFixed(1)} h`);
+        setDrawerField(
+          "avg_intensity",
+          `${Number(job.avg_intensity).toFixed(1)} g/kWh`
+        );
+        setDrawerField(
+          "immediate_intensity",
+          `${Number(job.immediate_intensity).toFixed(1)} g/kWh`
+        );
+        setDrawerField("energy_kwh", `${Number(job.energy_kwh).toFixed(3)} kWh`);
+        setDrawerField("co2_now", `${Number(job.co2_now).toFixed(1)} g`);
+        setDrawerField(
+          "co2_scheduled",
+          `${Number(job.co2_scheduled).toFixed(1)} g`
+        );
+        setDrawerField("co2_saved", `${Number(job.co2_saved).toFixed(1)} g`);
+        setDrawerField(
+          "reduction_pct",
+          `${Math.round(Number(job.reduction_pct))}%`
+        );
+        setDrawerField("forecast_source", String(job.forecast_source || "—"));
+        setDrawerField("created_at", formatFull(job.created_at));
+        setDrawerField("updated_at", formatFull(job.updated_at));
+        els.jobDetail.showModal();
+      }
 
       function renderJobs() {
-        const jobs = sortedJobs();
+        const allJobs = sortedJobs();
+        const query = state.searchQuery.trim().toLowerCase();
+        const jobs = query
+          ? allJobs.filter((job) =>
+              [job.name, job.status, job.job_id].some((value) =>
+                String(value || "").toLowerCase().includes(query)
+              )
+            )
+          : allJobs;
         const fragment = document.createDocumentFragment();
 
         jobs.forEach((job) => {
@@ -2796,7 +3180,12 @@
           const jobCell = document.createElement("td");
           jobCell.className = "cell-job";
           jobCell.dataset.label = "Job";
-          jobCell.append(makeElement("div", "job-name", job.name || "Untitled job"));
+          const jobButton = makeElement("button", "job-name", job.name || "Untitled job");
+          jobButton.type = "button";
+          jobButton.setAttribute("aria-haspopup", "dialog");
+          jobButton.setAttribute("aria-label", `Open details for ${job.name || "this job"}`);
+          jobButton.addEventListener("click", () => openJobDetail(job));
+          jobCell.append(jobButton);
           const meta = makeElement("div", "job-meta");
           meta.append(makeElement("span", "", `Due ${formatFull(job.deadline)}`));
           meta.append(makeElement("span", "", `Submitted ${relativeTime(job.created_at)}`));
@@ -2833,6 +3222,18 @@
           actionsCell.className = "cell-actions";
           actionsCell.dataset.label = "Action";
           if (status === "QUEUED" && !state.demoMode) {
+            const buttons = makeElement("div", "cell-actions-buttons");
+
+            const replanButton = makeElement("button", "table-replan");
+            replanButton.id = `replan-${job.job_id}`;
+            replanButton.type = "button";
+            const rescheduling = state.reschedulingJobId === job.job_id;
+            replanButton.textContent = rescheduling ? "Replanning…" : "Replan";
+            replanButton.disabled = rescheduling;
+            replanButton.setAttribute("aria-label", "Replan job");
+            replanButton.addEventListener("click", () => rescheduleJob(job.job_id));
+            buttons.append(replanButton);
+
             const cancelButton = makeElement("button", "table-cancel");
             cancelButton.id = `cancel-${job.job_id}`;
             cancelButton.type = "button";
@@ -2850,7 +3251,9 @@
               confirming ? "Confirm cancel" : "Cancel job"
             );
             cancelButton.addEventListener("click", () => requestCancel(job.job_id));
-            actionsCell.append(cancelButton);
+            buttons.append(cancelButton);
+
+            actionsCell.append(buttons);
           } else {
             actionsCell.append(document.createTextNode("—"));
           }
@@ -2860,11 +3263,18 @@
         });
 
         els.jobsBody.replaceChildren(fragment);
-        els.jobsCount.textContent = `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"}`;
+        els.jobsCount.textContent = query
+          ? `${jobs.length} of ${allJobs.length} ${allJobs.length === 1 ? "job" : "jobs"}`
+          : `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"}`;
         els.jobsTable.hidden = jobs.length === 0;
         els.jobsEmpty.hidden = jobs.length > 0;
-        els.exportButton.disabled = jobs.length === 0;
-        els.exportButton.title = jobs.length
+        if (jobs.length === 0) {
+          els.jobsEmpty.querySelector("p").textContent = query
+            ? `No jobs match “${state.searchQuery.trim()}”.`
+            : "No jobs yet. Schedule the first batch and it will appear here.";
+        }
+        els.exportButton.disabled = allJobs.length === 0;
+        els.exportButton.title = allJobs.length
           ? "Export jobs as CSV"
           : "No jobs to export yet";
         els.jobsMessage.textContent = state.demoMode
@@ -3245,6 +3655,14 @@
         els.scheduleAnother.addEventListener("click", resetForm);
         els.refresh.addEventListener("click", refreshAll);
         els.exportButton.addEventListener("click", exportJobs);
+        els.jobsSearch.addEventListener("input", () => {
+          state.searchQuery = els.jobsSearch.value;
+          renderJobs();
+        });
+        els.drawerClose.addEventListener("click", () => els.jobDetail.close());
+        els.jobDetail.addEventListener("click", (event) => {
+          if (event.target === els.jobDetail) els.jobDetail.close();
+        });
         document.addEventListener("visibilitychange", () => {
           if (!document.hidden && !state.demoMode) refreshJobs();
         });

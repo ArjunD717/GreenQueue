@@ -29,6 +29,7 @@ jobs:
             src/get_jobs/app.py \
             src/get_forecast/app.py \
             src/cancel_job/app.py \
+            src/reschedule_job/app.py \
             src/runner/app.py
 
       - name: Run planner tests
@@ -36,6 +37,9 @@ jobs:
 
       - name: Run cancel-job tests
         run: python test_cancel_job.py -v
+
+      - name: Run reschedule-job tests
+        run: python test_reschedule_job.py -v
 
   sam:
     name: SAM template
